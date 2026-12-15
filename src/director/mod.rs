@@ -69,6 +69,11 @@ pub fn initialize() {
     });
 }
 
+/// Returns whether the director WebSocket transport was initialized on this thread.
+pub fn is_enabled() -> bool {
+    OUTGOING.with(|cell| cell.borrow().is_some())
+}
+
 /// Queues a host or viewer room join request.
 ///
 /// The host token or viewer PIN is only sent over the configured WebSocket
@@ -250,14 +255,14 @@ fn handle_server_message(message: &str) {
         }
     };
 
-    let Some(message_type) = value.get("type").and_then(Value::as_str) else {
+    let Some(message_type) = value.get("type").and_then(|field| field.as_str()) else {
         warn!("ignored director message without a string type");
         return;
     };
 
     match message_type {
         "server.hello" => {
-            let server_version = value.get("protocol_version").and_then(Value::as_u64);
+            let server_version = value.get("protocol_version").and_then(|field| field.as_u64());
             if server_version != Some(PROTOCOL_VERSION) {
                 warn!(
                     server_version = ?server_version,
@@ -270,22 +275,22 @@ fn handle_server_message(message: &str) {
         }
         "room.joined" => {
             info!(
-                room_code = value.get("room_code").and_then(Value::as_str).unwrap_or("unknown"),
-                role = value.get("role").and_then(Value::as_str).unwrap_or("unknown"),
+                room_code = value.get("room_code").and_then(|field| field.as_str()).unwrap_or("unknown"),
+                role = value.get("role").and_then(|field| field.as_str()).unwrap_or("unknown"),
                 "joined Ham Cinema room"
             );
         }
         "room.presence" => {
             debug!(
-                viewers = value.get("viewers").and_then(Value::as_u64).unwrap_or(0),
-                host_online = value.get("host_online").and_then(Value::as_bool).unwrap_or(false),
+                viewers = value.get("viewers").and_then(|field| field.as_u64()).unwrap_or(0),
+                host_online = value.get("host_online").and_then(|field| field.as_bool()).unwrap_or(false),
                 "Ham Cinema room presence updated"
             );
         }
         "room.left" => info!("left Ham Cinema room"),
         "server.pong" => debug!("Ham Cinema server heartbeat acknowledged"),
         "server.error" => warn!(
-            code = value.get("code").and_then(Value::as_str).unwrap_or("unknown"),
+            code = value.get("code").and_then(|field| field.as_str()).unwrap_or("unknown"),
             "Ham Cinema server rejected a request"
         ),
         other => debug!(message_type = other, "received unsupported Ham Cinema message"),

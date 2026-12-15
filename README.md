@@ -67,7 +67,7 @@ In a directory with the `ClassiCube` executable:
 
 Set the `HAM_CINEMA_WS_URL` environment variable to the Ham Cinema director server's `ws://` or `wss://` endpoint before launching ClassiCube. The plugin reads this variable during initialization, reconnects with a capped backoff, and sends a `client.hello` JSON handshake.
 
-When the variable is unset, the connection stays disabled and normal CEF behavior is unchanged. The transport now supports the protocol's host/viewer `room.join` request and `room.leave` request, and handles join, presence, leave, heartbeat, and server-error responses. These are transport APIs only; there is not yet a user-facing room command or room-creation UI. Browser actions remain disabled until explicit host permissions and a safe action allowlist are implemented.
+When the variable is unset, the connection stays disabled and normal CEF behavior is unchanged. The transport supports host/viewer room joins and leaving, and handles join, presence, leave, heartbeat, and server-error responses. Player-facing commands are available:\n\n- `/cef cinema create <PIN>` creates a room and joins as its host.\n- `/cef cinema join <ROOM_CODE> <PIN>` queues a viewer join.\n- `/cef cinema leave` queues a leave request.\n\nUse a 6–12 digit viewer PIN and share the room code and PIN only with invited players. The host token is kept internal to the plugin. Room state is currently held in backend memory, so a backend restart clears active rooms. Browser playback actions are not implemented yet; they remain disabled until explicit host permissions and a safe action allowlist are in place.
 
 ## Errors
 

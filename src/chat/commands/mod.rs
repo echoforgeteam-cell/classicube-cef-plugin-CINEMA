@@ -1,3 +1,4 @@
+mod cinema;
 mod global;
 mod helpers;
 mod local;
