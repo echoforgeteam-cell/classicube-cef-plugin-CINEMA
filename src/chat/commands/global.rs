@@ -4,7 +4,7 @@ use clap::Subcommand;
 use classicube_helpers::async_manager;
 use classicube_sys::{Chat_Send, OwnedString};
 
-use super::helpers::move_entity;
+use super::{cinema, helpers::move_entity};
 use crate::{
     chat::{Chat, PlayerSnapshot},
     entity_manager::{EntityBuilder, EntityManager, TargetEntity},
@@ -17,6 +17,12 @@ use crate::{
 
 #[derive(Debug, Subcommand)]
 pub enum Commands {
+    /// Create, join, or leave a Ham Cinema room
+    Cinema {
+        #[command(subcommand)]
+        command: cinema::Commands,
+    },
+
     /// Creates a URL alias
     ///
     /// Allows using short-hand strings like "yt:LXb3EKWsInQ" in
@@ -122,6 +128,8 @@ pub enum Commands {
 
 pub async fn run(player_snapshot: PlayerSnapshot, commands: Commands) -> Result<()> {
     match commands {
+        Commands::Cinema { command } => cinema::run(command).await?,
+
         Commands::Alias { list, alias, url } => {
             if list {
                 for (key, value) in get_all_aliases() {
