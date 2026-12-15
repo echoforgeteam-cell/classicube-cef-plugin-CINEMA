@@ -69,6 +69,11 @@ pub fn initialize() {
     });
 }
 
+/// Returns whether the director WebSocket transport was initialized on this thread.
+pub fn is_enabled() -> bool {
+    OUTGOING.with(|cell| cell.borrow().is_some())
+}
+
 /// Queues a host or viewer room join request.
 ///
 /// The host token or viewer PIN is only sent over the configured WebSocket
