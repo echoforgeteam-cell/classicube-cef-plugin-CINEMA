@@ -17,6 +17,7 @@
 mod api;
 mod cef;
 mod chat;
+mod director;
 mod entity_manager;
 mod error;
 mod helpers;
