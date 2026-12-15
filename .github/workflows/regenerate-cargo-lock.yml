@@ -18,8 +18,8 @@ jobs:
         with:
           ref: ham-cinema/websocket-transport
       - uses: dtolnay/rust-toolchain@stable
-      - name: Regenerate lockfile
-        run: cargo generate-lockfile
+      - name: Update lockfile while preserving existing pinned versions
+        run: cargo metadata --format-version 1 > /dev/null
       - name: Commit lockfile
         run: |
           if git diff --quiet -- Cargo.lock; then
