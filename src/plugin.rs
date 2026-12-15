@@ -7,7 +7,7 @@ use classicube_helpers::{WithInner, async_manager, color::RED};
 use classicube_sys::{Server, String_AppendConst};
 use tracing::{debug, error};
 
-use crate::{cef::Cef, chat::Chat, entity_manager::EntityManager, player};
+use crate::{cef::Cef, chat::Chat, director, entity_manager::EntityManager, player};
 
 thread_local!(
     static PLUGIN: RefCell<Option<Plugin>> = const { RefCell::new(None) };
@@ -56,6 +56,7 @@ impl Plugin {
             let mut chat = Chat::new();
 
             async_manager::initialize();
+            director::initialize();
             chat.initialize();
 
             async_manager::spawn_local_on_main_thread(async {
@@ -113,6 +114,7 @@ impl Plugin {
         debug!("plugin shutdown");
 
         PLUGIN_ACTIVE.set(false);
+        director::shutdown();
 
         PLUGIN.with(|cell| {
             let plugin = &mut *cell.borrow_mut();
