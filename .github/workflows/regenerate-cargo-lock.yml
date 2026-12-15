@@ -1,0 +1,33 @@
+name: Regenerate Cargo.lock
+
+on:
+  push:
+    branches:
+      - ham-cinema/websocket-transport
+    paths:
+      - ".github/workflows/regenerate-cargo-lock.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ham-cinema/websocket-transport
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Regenerate lockfile
+        run: cargo generate-lockfile
+      - name: Commit lockfile
+        run: |
+          if git diff --quiet -- Cargo.lock; then
+            echo "Cargo.lock is already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock
+          git commit -m "Update Cargo.lock for WebSocket dependency"
+          git push
