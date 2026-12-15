@@ -9,7 +9,7 @@ use url::Url;
 use crate::{
     chat::Chat,
     director,
-    error::{Error, Result, bail},
+    error::{Result, bail},
 };
 
 const WS_ENDPOINT_ENV: &str = "HAM_CINEMA_WS_URL";
@@ -46,15 +46,18 @@ pub async fn run(command: Commands) -> Result<()> {
             viewer_pin,
         } => {
             validate_viewer_pin(&viewer_pin)?;
-            director::join_room(&room_code, "viewer", &viewer_pin)
-                .map_err(Error::from)?;
+            if let Err(error) = director::join_room(&room_code, "viewer", &viewer_pin) {
+                bail!("{error}");
+            }
             Chat::print(format!(
                 "Ham Cinema: join request queued for room {}.",
                 room_code.to_ascii_uppercase()
             ));
         }
         Commands::Leave => {
-            director::leave_room().map_err(Error::from)?;
+            if let Err(error) = director::leave_room() {
+                bail!("{error}");
+            }
             Chat::print("Ham Cinema: leave request queued.");
         }
     }
@@ -69,8 +72,10 @@ async fn create_room(viewer_pin: &str) -> Result<()> {
         bail!("Ham Cinema is disabled. Set HAM_CINEMA_WS_URL before launching ClassiCube.");
     }
 
-    let configured_endpoint = env::var(WS_ENDPOINT_ENV)
-        .map_err(|_| Error::from("HAM_CINEMA_WS_URL is not configured"))?;
+    let configured_endpoint = match env::var(WS_ENDPOINT_ENV) {
+        Ok(endpoint) => endpoint,
+        Err(_) => bail!("HAM_CINEMA_WS_URL is not configured"),
+    };
     let mut endpoint = Url::parse(&configured_endpoint)?;
     let http_scheme = match endpoint.scheme() {
         "ws" => "http",
@@ -99,8 +104,9 @@ async fn create_room(viewer_pin: &str) -> Result<()> {
     }
 
     let created: CreateRoomResponse = serde_json::from_str(&response_body)?;
-    director::join_room(&created.room_code, "host", &created.host_token)
-        .map_err(Error::from)?;
+    if let Err(error) = director::join_room(&created.room_code, "host", &created.host_token) {
+        bail!("{error}");
+    }
 
     Chat::print(format!(
         "Ham Cinema room created: {}. Viewer PIN: {}. Share both only with invited players.",
