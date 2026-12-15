@@ -63,6 +63,12 @@ In a directory with the `ClassiCube` executable:
 - `cp -va result/* . && chmod -cR u+w cef plugins`
 - if using on another linux os: `patchelf --set-interpreter /lib64/ld-linux-x86-64.so.2 ./cef/cef`
 
+## Ham Cinema WebSocket (experimental)
+
+Set the `HAM_CINEMA_WS_URL` environment variable to the Ham Cinema director server's `ws://` or `wss://` endpoint before launching ClassiCube. The plugin reads this variable during initialization, reconnects with a capped backoff, and sends a `client.hello` JSON handshake.
+
+When the variable is unset, the connection stays disabled and normal CEF behavior is unchanged. The transport now supports the protocol's host/viewer `room.join` request and `room.leave` request, and handles join, presence, leave, heartbeat, and server-error responses. These are transport APIs only; there is not yet a user-facing room command or room-creation UI. Browser actions remain disabled until explicit host permissions and a safe action allowlist are implemented.
+
 ## Errors
 
 - Linux: `cannot allocate memory in static TLS block`
