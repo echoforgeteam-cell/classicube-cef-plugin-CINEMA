@@ -23,48 +23,6 @@ jobs:
     if: ${{ github.event_name != 'workflow_dispatch' }}
     uses: SpiralP/github-reusable-workflows/.github/workflows/build.yml@59879f55c066bd413a27608d5a906b9762323974 # main
 
-  windows:
-    name: Build Windows ${{ matrix.config.arch }}
-    runs-on: windows-2025
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-          - {
-              arch: x86_64,
-              target: x86_64-pc-windows-msvc,
-              url_target: windows64,
-            }
-          - { arch: i686, target: i686-pc-windows-msvc, url_target: windows32 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: cache-cef-binary
-        with:
-          path: cef_interface/cef_binary
-          key: cef-binary-${{ hashFiles('cef_binary_version') }}-${{ matrix.config.url_target }}
-
-      - name: Fetch cef_binary
-        if: ${{ steps.cache-cef-binary.outputs.cache-hit != 'true' }}
-        run: |
-          $version = (Get-Content -Path cef_binary_version).Trim()
-          $dirname = "cef_binary_${version}_${{ matrix.config.url_target }}"
-          $url = "https://cef-builds.spotifycdn.com/$dirname.tar.bz2"
-          echo "$url"
-          aria2c "$url" -o cef_binary.tar.bz2 --max-connection-per-server=4
-          7z x -y 'cef_binary.tar.bz2'
-          Remove-Item 'cef_binary.tar.bz2'
-          7z x -y 'cef_binary.tar'
-          Remove-Item 'cef_binary.tar'
-          if (Test-Path 'cef_interface/cef_binary') { Remove-Item -Recurse 'cef_interface/cef_binary' }
-          Move-Item -Path "$dirname" -Destination 'cef_interface/cef_binary'
-
-      - uses: SpiralP/github-reusable-workflows/.github/actions/build-classicube-plugin@59879f55c066bd413a27608d5a906b9762323974 # main
-        with:
-          arch: ${{ matrix.config.arch }}
-          target: ${{ matrix.config.target }}
-
   linux:
     name: Build Linux ${{ matrix.config.arch }}
     runs-on: ubuntu-24.04
@@ -156,43 +114,3 @@ jobs:
           arch: ${{ matrix.config.arch }}
           target: ${{ matrix.config.target }}
           use-cross: ${{ matrix.config.arch == 'aarch64' || matrix.config.arch == 'armhf' }}
-
-  mac:
-    name: Build MacOS ${{ matrix.config.arch }}
-    runs-on: macos-15
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-          - {
-              arch: aarch64,
-              target: aarch64-apple-darwin,
-              url_target: macosarm64,
-            }
-          - { arch: x86_64, target: x86_64-apple-darwin, url_target: macosx64 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: cache-cef-binary
-        with:
-          path: cef_interface/cef_binary
-          key: cef-binary-${{ hashFiles('cef_binary_version') }}-${{ matrix.config.url_target }}
-
-      - name: Fetch cef_binary
-        if: ${{ steps.cache-cef-binary.outputs.cache-hit != 'true' }}
-        run: |
-          version="$(cat cef_binary_version)"
-          dirname="cef_binary_${version}_${{ matrix.config.url_target }}"
-          url="https://cef-builds.spotifycdn.com/$dirname.tar.bz2"
-          echo "$url"
-          aria2c "$url" -o cef_binary.tar.bz2 --max-connection-per-server=4
-          tar -xjf cef_binary.tar.bz2
-          rm cef_binary.tar.bz2
-          rm -rf cef_interface/cef_binary
-          mv -v "$dirname" cef_interface/cef_binary
-
-      - uses: SpiralP/github-reusable-workflows/.github/actions/build-classicube-plugin@59879f55c066bd413a27608d5a906b9762323974 # main
-        with:
-          arch: ${{ matrix.config.arch }}
-          target: ${{ matrix.config.target }}
